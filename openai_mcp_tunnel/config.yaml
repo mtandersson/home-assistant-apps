@@ -1,0 +1,22 @@
+name: "OpenAI MCP Tunnel"
+description: "Secure MCP tunnel from ChatGPT to Home Assistant"
+version: "0.1.0"
+slug: "openai_mcp_tunnel"
+
+arch:
+  - amd64
+  - aarch64
+
+startup: application
+boot: auto
+homeassistant_api: true
+
+options:
+  tunnel_id: null
+  openai_api_key: null
+  log_level: "info"
+
+schema:
+  tunnel_id: "match(^tunnel_[0-9a-f]{32}$)"
+  openai_api_key: password
+  log_level: "list(debug|info|warn|error)"
