@@ -3,6 +3,6 @@ updates:
   - package-ecosystem: docker
     directory: /openai_mcp_tunnel
     cooldown:
-      default-days: 0
+      default-days: 1
     schedule:
       interval: weekly
