@@ -1,6 +1,6 @@
 name: "OpenAI MCP Tunnel"
 description: "Secure MCP tunnel from ChatGPT to Home Assistant"
-version: "0.1.0"
+version: "0.1.1"
 slug: "openai_mcp_tunnel"
 
 arch:

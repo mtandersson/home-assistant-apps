@@ -23,7 +23,7 @@ jobs:
             jq -r --arg head "$head" '.[] | select(.head.sha == $head and .user.login == "dependabot[bot]" and .head.repo.full_name == .base.repo.full_name) | .number')
           test -n "$pr"
           files=$(gh api "repos/$REPO/pulls/$pr/files")
-          jq -e 'length == 1 and .[0].filename == "openai_mcp_tunnel/Dockerfile" and .[0].additions == 1 and .[0].deletions == 1 and (.[0].patch | split("\n") | map(select(startswith("+") or startswith("-"))) | all(test("^[+-]FROM ghcr\\.io/openai/tunnel-client:v0\\.0\\.[0-9]+$")))' <<< "$files"
+          jq -e 'length == 1 and .[0].filename == "openai_mcp_tunnel/Dockerfile" and .[0].additions == 1 and .[0].deletions == 1 and (.[0].patch | split("\n") | map(select(startswith("+") or startswith("-"))) | all(test("^[+-]FROM ghcr\\.io/openai/tunnel-client:v0\\.0\\.[0-9]+@sha256:[0-9a-f]{64}$")))' <<< "$files"
           path=openai_mcp_tunnel/config.yaml
           gh api "repos/$REPO/contents/$path?ref=$head" > config.json
           jq -r .content config.json | base64 -d > config.yaml
