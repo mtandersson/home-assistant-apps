@@ -31,7 +31,8 @@ export MCP_SERVER_URL="http://supervisor/core/api/mcp/assist"
 # Keep the HA credential local to the final HA hop.
 export HA_AUTH_HEADER="Bearer ${SUPERVISOR_TOKEN}"
 export MCP_EXTRA_HEADERS="Authorization: env:HA_AUTH_HEADER"
-export MCP_DISCOVERY_EXTRA_HEADERS="Authorization: env:HA_AUTH_HEADER"
+# Supervisor authenticates the MCP request using the header above.
+export MCP_OAUTH_DISCOVERY=disabled
 
 export LOG_LEVEL
 export LOG_FORMAT="json"
