@@ -13,7 +13,7 @@ jobs:
         with:
           fetch-depth: 0
       - name: Require an app version bump for runtime changes
-        if: github.event_name == 'pull_request'
+        if: github.event_name == 'pull_request' && github.event.pull_request.user.login != 'dependabot[bot]'
         env:
           BASE_SHA: ${{ github.event.pull_request.base.sha }}
         run: |

@@ -1,0 +1,48 @@
+name: Release Docker dependency update
+on:
+  workflow_run:
+    workflows: [App CI]
+    types: [completed]
+permissions:
+  contents: write
+  pull-requests: write
+concurrency: docker-dependency-release
+jobs:
+  release:
+    if: github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'pull_request' && github.event.workflow_run.actor.login == 'dependabot[bot]'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Verify tested PR, bump app version and merge
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+        run: |
+          set -eu
+          head=$(jq -r '.workflow_run.head_sha' "$GITHUB_EVENT_PATH")
+          pr=$(gh api --paginate "repos/$REPO/pulls?state=open&base=main" |
+            jq -r --arg head "$head" '.[] | select(.head.sha == $head and .user.login == "dependabot[bot]" and .head.repo.full_name == .base.repo.full_name) | .number')
+          test -n "$pr"
+          files=$(gh api "repos/$REPO/pulls/$pr/files")
+          jq -e 'length == 1 and .[0].filename == "openai_mcp_tunnel/Dockerfile" and .[0].additions == 1 and .[0].deletions == 1 and (.[0].patch | split("\n") | map(select(startswith("+") or startswith("-"))) | all(test("^[+-]FROM ghcr\\.io/openai/tunnel-client:v0\\.0\\.[0-9]+$")))' <<< "$files"
+          path=openai_mcp_tunnel/config.yaml
+          gh api "repos/$REPO/contents/$path?ref=$head" > config.json
+          jq -r .content config.json | base64 -d > config.yaml
+          python3 - <<'PY'
+          import re
+          from pathlib import Path
+          p = Path("config.yaml")
+          text, count = re.subn(r'^version: "(\d+\.\d+\.)(\d+)"$', lambda m: f'version: "{m[1]}{int(m[2])+1}"', p.read_text(), flags=re.M)
+          if count != 1:
+              raise SystemExit("Expected one app version")
+          p.write_text(text)
+          PY
+          branch=$(gh api "repos/$REPO/pulls/$pr" --jq .head.ref)
+          current=$(gh api "repos/$REPO/pulls/$pr" --jq .head.sha)
+          test "$head" = "$current"
+          # Create the commit with the tested SHA as parent, then fast-forward.
+          tree=$(gh api "repos/$REPO/git/commits/$head" --jq .tree.sha)
+          blob=$(gh api -X POST "repos/$REPO/git/blobs" -f content="$(base64 -w0 config.yaml)" -f encoding=base64 --jq .sha)
+          new_tree=$(jq -n --arg base "$tree" --arg path "$path" --arg blob "$blob" '{base_tree:$base,tree:[{path:$path,mode:"100644",type:"blob",sha:$blob}]}' | gh api "repos/$REPO/git/trees" --input - --jq .sha)
+          commit=$(jq -n --arg parent "$head" --arg tree "$new_tree" '{message:"Bump Supervisor app patch version",tree:$tree,parents:[$parent]}' | gh api "repos/$REPO/git/commits" --input - --jq .sha)
+          gh api -X PATCH "repos/$REPO/git/refs/heads/$branch" -f sha="$commit"
+          gh api -X PUT "repos/$REPO/pulls/$pr/merge" -f sha="$commit" -f merge_method=squash --jq .merged | grep -qx true

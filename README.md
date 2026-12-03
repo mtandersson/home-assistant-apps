@@ -14,7 +14,7 @@ openai_mcp_tunnel/config.yaml. Enable automatic updates on the installed app
 if desired. The upstream client stays pinned until a reviewed app release
 changes the Dockerfile.
 
-Dependabot checks Docker image tags and GitHub Actions weekly. When it opens a
-Dockerfile update, add the app's version bump and changelog entry to the same PR.
-CI checks the version bump, validates the shell script, and builds the image on
-amd64. Review and merge the PR to publish the app version to Supervisor.
+Dependabot checks the pinned Docker image weekly. CI builds each proposed
+update. Successful Dependabot PRs changing only the v0.0.x upstream FROM line
+receive an app patch-version bump and are merged automatically. Other changes
+are reviewed separately.
